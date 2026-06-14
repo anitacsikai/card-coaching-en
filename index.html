@@ -286,9 +286,33 @@ body{font-family:'Lato',sans-serif;background:var(--warm-white);color:var(--dark
 .spread-summary-title{font-family:'Montserrat',sans-serif;font-weight:600;font-size:0.75rem;letter-spacing:1px;text-transform:uppercase;color:var(--plum);margin-bottom:0.6rem;}
 .spread-summary-text{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:0.95rem;color:var(--dark);line-height:1.6;}
 .spread-closing{font-family:'Montserrat',sans-serif;font-weight:600;font-size:0.82rem;color:var(--plum);margin-top:0.8rem;line-height:1.5;}
+
+/* PASSWORD GATE */
+#passwordGate{position:fixed;inset:0;background:linear-gradient(135deg,var(--warm-white),var(--lavender));z-index:9999;display:flex;align-items:center;justify-content:center;padding:1.5rem;}
+#passwordGate.hidden{display:none;}
+.pw-box{background:var(--white);border-radius:var(--radius-lg);padding:2.5rem 2rem;max-width:380px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(109,58,110,0.15);}
+.pw-logo{margin-bottom:1rem;}
+.pw-title{font-family:'Montserrat',sans-serif;font-weight:600;font-size:1.1rem;color:var(--dark);margin-bottom:0.2rem;letter-spacing:1px;}
+.pw-sub{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:0.95rem;color:var(--plum);margin-bottom:1.8rem;}
+.pw-input{font-family:'Montserrat',sans-serif;font-size:0.95rem;padding:0.8rem 1rem;border:1.5px solid var(--lavender-mid);border-radius:var(--radius);width:100%;margin-bottom:1rem;text-align:center;color:var(--dark);background:var(--warm-white);}
+.pw-input:focus{outline:none;border-color:var(--plum);}
+.pw-error{color:#c0392b;font-size:0.8rem;margin-bottom:0.8rem;min-height:1.1em;}
 </style>
 </head>
 <body>
+
+<!-- PASSWORD GATE -->
+<div id="passwordGate">
+  <div class="pw-box">
+    <div class="pw-logo"><svg width="48" height="48"><use href="#cc-logo"/></svg></div>
+    <div class="pw-title">CARD COACHING</div>
+    <div class="pw-sub">The World Within</div>
+    <input type="password" id="pwInput" class="pw-input" placeholder="Enter access password" autocomplete="off">
+    <div class="pw-error" id="pwError"></div>
+    <button class="btn-primary" style="width:100%" onclick="checkPassword()">Enter</button>
+  </div>
+</div>
+
 <svg style="display:none">
   <symbol id="cc-logo" viewBox="0 0 40 40" fill="none">
     <path d="M20 6C16 6 13 9 13 13c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z" fill="#6D3A6E"/>
@@ -1339,5 +1363,27 @@ if('serviceWorker' in navigator){
   });
 }
 </script>
+
+<script>
+const ACCESS_PASSWORD = 'CardCoaching2026!';
+function checkPassword(){
+  const input = document.getElementById('pwInput').value;
+  const err = document.getElementById('pwError');
+  if(input === ACCESS_PASSWORD){
+    localStorage.setItem('cc_access','granted');
+    document.getElementById('passwordGate').classList.add('hidden');
+    err.textContent='';
+  } else {
+    err.textContent='Incorrect password. Please try again.';
+  }
+}
+document.getElementById('pwInput').addEventListener('keydown', function(e){
+  if(e.key === 'Enter') checkPassword();
+});
+if(localStorage.getItem('cc_access') === 'granted'){
+  document.getElementById('passwordGate').classList.add('hidden');
+}
+</script>
+
 </body>
 </html>
