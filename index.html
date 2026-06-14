@@ -162,6 +162,7 @@ body{font-family:'Lato',sans-serif;background:var(--warm-white);color:var(--dark
 .row-config{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 .row-config-label{font-size:0.82rem;color:var(--gray);min-width:60px;}
 .deck-pick-btns{display:flex;gap:6px;}
+.face-pick-btns{display:flex;gap:6px;margin-left:4px;}
 .deck-pick-btn{font-family:'Montserrat',sans-serif;font-size:0.7rem;font-weight:600;padding:4px 10px;border-radius:50px;border:1.5px solid var(--lavender-mid);background:var(--white);color:var(--gray);cursor:pointer;transition:all var(--transition);}
 .deck-pick-btn:hover{border-color:var(--plum);color:var(--plum);}
 .deck-pick-btn.active{background:var(--plum);border-color:var(--plum);color:var(--white);}
@@ -171,7 +172,7 @@ body{font-family:'Lato',sans-serif;background:var(--warm-white);color:var(--dark
 .result-header{text-align:center;padding:2rem 1.5rem 1.2rem;}
 .result-title{font-family:'Montserrat',sans-serif;font-weight:500;font-size:clamp(1.2rem,4vw,1.7rem);color:var(--dark);margin-bottom:0.3rem;}
 .result-italic{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:1rem;color:var(--plum);}
-.result-cards-area{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:16px;padding:1rem 1.5rem 1.5rem;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.result-cards-area{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;padding:1rem 1.5rem 1.5rem;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
 .spread-result-layout{display:flex;flex-direction:column;gap:24px;width:100%;max-width:900px;margin:0 auto;padding:0 1.2rem 1.5rem;overflow-x:hidden;}
 .spread-row{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;padding-bottom:4px;align-items:flex-start;}
 .result-actions{display:flex;justify-content:center;gap:12px;padding:1rem 1.5rem 3rem;flex-wrap:wrap;}
@@ -279,6 +280,12 @@ body{font-family:'Lato',sans-serif;background:var(--warm-white);color:var(--dark
   .spread-row{gap:10px;}
   .card-question{max-width:100px;font-size:0.78rem;}
 }
+
+/* SPREAD SUMMARY */
+.spread-summary{background:var(--lavender);border-radius:var(--radius-lg);padding:1.2rem 1.5rem;max-width:700px;margin:0.5rem auto;width:calc(100% - 3rem);}
+.spread-summary-title{font-family:'Montserrat',sans-serif;font-weight:600;font-size:0.75rem;letter-spacing:1px;text-transform:uppercase;color:var(--plum);margin-bottom:0.6rem;}
+.spread-summary-text{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:0.95rem;color:var(--dark);line-height:1.6;}
+.spread-closing{font-family:'Montserrat',sans-serif;font-weight:600;font-size:0.82rem;color:var(--plum);margin-top:0.8rem;line-height:1.5;}
 </style>
 </head>
 <body>
@@ -493,16 +500,7 @@ body{font-family:'Lato',sans-serif;background:var(--warm-white);color:var(--dark
     <div class="section-title">Build your structure</div>
   </div>
   <div class="builder-body">
-    <div class="builder-section">
-      <div class="builder-section-title">Card orientation</div>
-      <div class="builder-row">
-        <span class="builder-label">How the client sees:</span>
-        <div class="toggle-row">
-          <button class="toggle-btn active" onclick="setCustomFace('down',this)">Face-down</button>
-          <button class="toggle-btn" onclick="setCustomFace('up',this)">Face-up</button>
-        </div>
-      </div>
-    </div>
+
     <div class="builder-section">
       <div class="builder-section-title">Rows and decks</div>
       <div class="builder-row">
@@ -640,9 +638,9 @@ const DAYS_14=[
 ];
 
 const MULTI_PHASES=[
-  {question:'How do I see myself now?',count:3,faceDown:false},
-  {question:'How would I like to see myself?',count:3,faceDown:false},
-  {question:'What information am I receiving from my unconscious?',count:3,faceDown:true}
+  {question:'How do I see myself now?',count:3,faceDown:false,questions:['What does this card show about me?','Which of my qualities or current state does it highlight?','How am I experiencing this in my life right now?','What do I accept in myself here, and what is harder to accept?','What is common across these three cards?','What recurring feeling, role, or theme appears in them?']},
+  {question:'How would I like to see myself?',count:3,faceDown:false,questions:['What does this card show about who I would like to be?','What quality or change does it represent?','What draws me to this image or state?','What would this mean for me in practice?','What is common across these desired images?','What direction or inner desire do they point toward together?']},
+  {question:'What information am I receiving from my unconscious?',count:3,faceDown:true,questions:['What is this card trying to show me that I had not noticed before?','What feeling or inner process does it indicate?','What is influencing me in the background?','What is it drawing my attention to?','What is common across these three messages?','Is there a recurring inner theme or warning?']}
 ];
 
 // STATE
@@ -804,7 +802,12 @@ function buildSpreadsGrid(){
 
 function startSpread(spread){
   if(spread.is14days){build14DaysGrid();goTo('screen-14days');return;}
-  if(spread.multi){startMultiSpread();return;}
+  if(spread.multi){
+    window._currentSpreadSummary=SPREAD_SUMMARIES['onismeret']||null;
+    startMultiSpread();return;
+  }
+  window._currentSpreadSummary=SPREAD_SUMMARIES[spread.id]||null;
+  if(spread.id==='napi'&&SPREAD_SUMMARIES.napi?.extraQuestions){window._napiExtraQuestions=SPREAD_SUMMARIES.napi.extraQuestions;}else{window._napiExtraQuestions=null;}
   currentSpread=spread;
   currentSpreadQuestions=spread.groups||null;
   const deck=spreadDeckKey;
@@ -840,7 +843,8 @@ function confirmSpreadPick(){
   const positions=currentSpread.positions;
   const picked=positions.map((pos,i)=>({card:chosen[i]||chosen[0],pos,faceDown:true}));
   lastResultCards=picked;lastResultTitle=currentSpread.name;
-  showResult(currentSpread.name,'Tap cards to reveal them',picked,currentSpread,currentSpreadQuestions);
+  const simpleQs=currentSpread.questions||null;
+  showResult(currentSpread.name,'Tap cards to reveal them',picked,currentSpread,currentSpreadQuestions,simpleQs);
 }
 
 // 14 NAPOS
@@ -933,20 +937,44 @@ function confirmMultiPhase(){
 function showMultiResult(){
   document.getElementById('resultTitle').textContent='Mirror of Self';
   document.getElementById('resultSub').textContent='Tap cards to reveal them';
-  const area=document.getElementById('resultArea');area.innerHTML='';area.style.display='block';
+  const area=document.getElementById('resultArea');area.innerHTML='';area.style.display='flex';area.style.flexDirection='column';area.style.alignItems='center';
   const container=document.createElement('div');container.className='multi-groups-container';
-  multiResults.forEach(group=>{
+  multiResults.forEach((group,gi)=>{
     const wrapper=document.createElement('div');wrapper.className='multi-group';
     const tw=document.createElement('div');tw.style.textAlign='center';tw.style.marginBottom='1rem';
     const t=document.createElement('span');t.className='multi-group-title';t.textContent=group.phase.question;tw.appendChild(t);
     wrapper.appendChild(tw);
     const cr=document.createElement('div');cr.className='multi-group-wrap';
     group.cards.forEach((item,i)=>{cr.appendChild(makeCardBlock({card:item.card,pos:null,faceDown:item.faceDown},i));});
-    wrapper.appendChild(cr);container.appendChild(wrapper);
+    wrapper.appendChild(cr);
+    container.appendChild(wrapper);
   });
   area.appendChild(container);
-  document.getElementById('resultQuestions').innerHTML='';
+
+  const qArea=document.getElementById('resultQuestions');qArea.innerHTML='';
   document.getElementById('resultUpsell').innerHTML='';
+
+  const spreadSummaryData = window._currentSpreadSummary;
+  if(spreadSummaryData){
+    const sumDiv=document.createElement('div');sumDiv.className='spread-summary';
+    sumDiv.innerHTML='<div class="spread-summary-title">What can this spread reveal?</div><div class="spread-summary-text">'+spreadSummaryData.summary+'</div>'+(spreadSummaryData.closing?('<div class="spread-closing">'+spreadSummaryData.closing+'</div>'):'');
+    qArea.appendChild(sumDiv);
+    window._currentSpreadSummary=null;
+  }
+
+  const sec=document.createElement('div');sec.className='questions-section';
+  sec.innerHTML='<div class="questions-title">Guiding Questions</div>';
+  const romanLabels=['I.','II.','III.'];
+  multiResults.forEach((group,gi)=>{
+    if(group.phase.questions&&group.phase.questions.length){
+      const gDiv=document.createElement('div');gDiv.className='question-group';
+      gDiv.innerHTML='<div class="question-group-title">'+(romanLabels[gi]||'')+' '+group.phase.question+'</div>';
+      group.phase.questions.forEach(q=>{const qi=document.createElement('div');qi.className='question-item';qi.textContent=q;gDiv.appendChild(qi);});
+      sec.appendChild(gDiv);
+    }
+  });
+  qArea.appendChild(sec);
+
   goTo('screen-result');
 }
 
@@ -960,30 +988,38 @@ function updateRowBuilder(){
   const container=document.getElementById('rowsBuilder');
   const existing=container.querySelectorAll('.row-config');
   const currentVals=[...existing].map(r=>parseInt(r.querySelector('input').value)||2);
-  const currentDecks=[...existing].map(r=>r.querySelector('.deck-pick-btn.active')?.dataset.deck||currentDeckKey);
+  const currentDecks=[...existing].map(r=>r.querySelector('.deck-pick-btn[data-deck].active')?.dataset.deck||currentDeckKey);
+  const currentFaces=[...existing].map(r=>r.querySelector('.deck-pick-btn[data-face].active')?.dataset.face||'down');
   container.innerHTML='';
   for(let i=0;i<n;i++){
     const row=document.createElement('div');row.className='row-config';
     const selDeck=currentDecks[i]||currentDeckKey;
-    row.innerHTML=`<span class="row-config-label">Row ${i+1}:</span><input class="builder-input" type="number" min="1" max="8" value="${currentVals[i]||2}"> <span style="font-size:0.8rem;color:var(--gray)">lap</span>
+    row.innerHTML=`<span class="row-config-label">Row ${i+1}:</span><input class="builder-input" type="number" min="1" max="8" value="${currentVals[i]||2}"> <span style="font-size:0.8rem;color:var(--gray)">cards</span>
     <div class="deck-pick-btns">
       <button class="deck-pick-btn${selDeck==='noi'?' active':''}" data-deck="noi" onclick="setRowDeck(this,'noi')">♀️</button>
       <button class="deck-pick-btn${selDeck==='ferfi'?' active':''}" data-deck="ferfi" onclick="setRowDeck(this,'ferfi')">♂️</button>
       <button class="deck-pick-btn${selDeck==='eroforrás'?' active':''}" data-deck="eroforrás" onclick="setRowDeck(this,'eroforrás')">✨</button>
+    </div>
+    <div class="face-pick-btns">
+      <button class="deck-pick-btn${currentFaces[i]!=='up'?' active':''}" data-face="down" onclick="setRowFace(this,'down')" title="Face-down">🂠</button>
+      <button class="deck-pick-btn${currentFaces[i]==='up'?' active':''}" data-face="up" onclick="setRowFace(this,'up')" title="Visible">👁</button>
     </div>`;
     container.appendChild(row);
   }
 }
 function setRowDeck(btn,deck){
   const row=btn.closest('.row-config');
-  row.querySelectorAll('.deck-pick-btn').forEach(b=>b.classList.remove('active'));
+  row.querySelectorAll('.deck-pick-btn[data-deck]').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
-  btn.dataset.deck=deck;
-  // Update all siblings data-deck to their original values
-  const btns=row.querySelectorAll('.deck-pick-btn');
+  const btns=row.querySelectorAll('.deck-pick-btn[data-deck]');
   if(btns[0]) btns[0].dataset.deck='noi';
   if(btns[1]) btns[1].dataset.deck='ferfi';
   if(btns[2]) btns[2].dataset.deck='eroforrás';
+  btn.classList.add('active');
+}
+function setRowFace(btn,face){
+  const row=btn.closest('.row-config');
+  row.querySelectorAll('.deck-pick-btn[data-face]').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
 }
 // Store custom spread config globally
@@ -993,7 +1029,8 @@ function startCustomSpread(){
   const rowInputs=document.querySelectorAll('#rowsBuilder .row-config');
   customRowData=[...rowInputs].map(r=>({
     count:parseInt(r.querySelector('input').value)||1,
-    deck:r.querySelector('.deck-pick-btn.active')?.dataset.deck||currentDeckKey
+    deck:r.querySelector('.deck-pick-btn[data-deck].active')?.dataset.deck||currentDeckKey,
+    faceDown:r.querySelector('.deck-pick-btn[data-face].active')?.dataset.face!=='up'
   }));
   const total=customRowData.reduce((a,b)=>a+b.count,0);
   
@@ -1019,7 +1056,7 @@ function startCustomPickPhase(phaseIdx, prevResults){
   document.getElementById('spreadPickTitle').textContent='Custom Spread - '+rowNum+'. row';
   document.getElementById('spreadPickSub').textContent='Válassz '+rd.count+' lapot ('+(rd.deck==='ferfi'?'Male':rd.deck==='eroforrás'?'Resource':'Female')+' deck)';
   
-  if(customFaceDown){
+  if(rd.faceDown){
     buildSpreadPickGrid(shuffledDeck, rd.deck);
   } else {
     const grid=document.getElementById('spreadPickGrid');grid.innerHTML='';
@@ -1033,15 +1070,15 @@ function startCustomPickPhase(phaseIdx, prevResults){
   
   currentSpread={positions:Array(rd.count).fill({label:'',question:null})};
   updateSpreadPickUI(rd.count);
-  document.getElementById('spreadPickConfirmBtn').onclick=()=>confirmCustomPhasePick(rd.count);
-  document.getElementById('spreadPickConfirmBtn').onclick=()=>confirmCustomPhasePick(rd.count);
+  document.getElementById('spreadPickConfirmBtn').onclick=()=>confirmCustomPhasePick(rd.count, rd.faceDown);
+  document.getElementById('spreadPickConfirmBtn').onclick=()=>confirmCustomPhasePick(rd.count, rd.faceDown);
   goTo('screen-spread-pick');
 }
 
-function confirmCustomPhasePick(count){
+function confirmCustomPhasePick(count, faceDown){
   if(spreadPickSelected.size!==count)return;
   const chosen=[...spreadPickSelected].map(i=>shuffledDeck[i]);
-  customPickResults.push({cards:chosen,deck:customRowData[customPickPhase].deck});
+  customPickResults.push({cards:chosen,deck:customRowData[customPickPhase].deck,faceDown:faceDown});
   startCustomPickPhase(customPickPhase+1, customPickResults);
 }
 
@@ -1051,8 +1088,9 @@ function finishCustomSpread(){
   const allCards=[];
   customRowData.forEach((rd,ri)=>{
     const rowIdxs=[];
+    const rowFaceDown=customPickResults[ri].faceDown;
     customPickResults[ri].cards.forEach(c=>{
-      allCards.push({card:c,pos:{label:''+(idx+1),question:null},faceDown:customFaceDown});
+      allCards.push({card:c,pos:{label:''+(idx+1),question:null},faceDown:rowFaceDown});
       rowIdxs.push(idx++);
     });
     rows.push(rowIdxs);
@@ -1066,7 +1104,7 @@ function finishCustomSpread(){
 function showResult(title,sub,items,spread,groupQuestions,simpleQuestions){
   document.getElementById('resultTitle').textContent=title;
   document.getElementById('resultSub').textContent=sub;
-  const area=document.getElementById('resultArea');area.innerHTML='';area.style.display='block';
+  const area=document.getElementById('resultArea');area.innerHTML='';area.style.display='flex';area.style.flexDirection='column';area.style.alignItems='center';
   const qArea=document.getElementById('resultQuestions');qArea.innerHTML='';
   const upsell=document.getElementById('resultUpsell');upsell.innerHTML='';
   let blocks=[];
@@ -1086,6 +1124,15 @@ function showResult(title,sub,items,spread,groupQuestions,simpleQuestions){
     area.appendChild(row);
   }
 
+  // Summary box - always first, before helping questions
+  const spreadSummaryData = window._currentSpreadSummary;
+  if(spreadSummaryData){
+    const sumDiv=document.createElement('div');sumDiv.className='spread-summary';
+    sumDiv.innerHTML='<div class="spread-summary-title">What can this spread reveal?</div><div class="spread-summary-text">'+spreadSummaryData.summary+'</div>'+(spreadSummaryData.closing?('<div class="spread-closing">'+spreadSummaryData.closing+'</div>'):'');
+    qArea.appendChild(sumDiv);
+    window._currentSpreadSummary=null;
+  }
+
   if(groupQuestions){
     const sec=document.createElement('div');sec.className='questions-section';
     sec.innerHTML='<div class="questions-title">Guiding Questions</div>';
@@ -1099,8 +1146,11 @@ function showResult(title,sub,items,spread,groupQuestions,simpleQuestions){
   } else if(simpleQuestions){
     const sec=document.createElement('div');sec.className='questions-section';
     sec.innerHTML='<div class="questions-title">Guiding Questions</div>';
+    const extraQs=window._napiExtraQuestions||[];
+    extraQs.forEach(q=>{const qi=document.createElement('div');qi.className='question-item';qi.textContent=q;sec.appendChild(qi);});
     simpleQuestions.forEach(q=>{const qi=document.createElement('div');qi.className='question-item';qi.textContent=q;sec.appendChild(qi);});
     qArea.appendChild(sec);
+    window._napiExtraQuestions=null;
   }
 
   enableDragDrop(blocks);
@@ -1183,6 +1233,56 @@ function swapBlocks(blocks,fromIdx,toIdx){
   if(fromNext===toBlock){parent.insertBefore(toBlock,fromBlock);}
   else{parent.insertBefore(fromBlock,toBlock);if(fromNext){parent.insertBefore(toBlock,fromNext);}else{parent.appendChild(toBlock);}}
 }
+
+
+// Spread summaries
+const SPREAD_SUMMARIES = {
+  napi: {
+    extraQuestions: ['Question to set your day: What do I need most today, and how can I consciously connect with it throughout the day?', 'Alternative question: What does this day want to show me about myself?'],
+    summary: 'This spread helps you arrive in the present moment and connect more consciously with the processes unfolding within you. It supports you in recognizing the focus of your day, the resources you can rely on, and what deserves your attention.',
+    closing: null
+  },
+  hatarok: {
+    summary: 'This spread helps you become aware of how your personal boundaries function, what feelings and obstacles influence them, and what resources you can draw on during change. It supports you in representing yourself more authentically while maintaining balance in your relationships.',
+    closing: 'What key insight will you take with you from this spread that could help you represent your boundaries more clearly in a future situation?'
+  },
+  onelfogadas: {
+    summary: 'This spread helps you map out your relationship with yourself: how much you can accept and love yourself, which inner voices or experiences make this harder, and what resources you have to strengthen self-acceptance.',
+    closing: 'What insight will you take with you that could help you be more accepting of yourself in a future situation?'
+  },
+  komfortzóna: {
+    summary: 'This spread helps you see where the boundaries of your current comfort zone lie, what habits and feelings of safety keep you there, and what desires and goals are calling you beyond this familiar space.',
+    closing: 'What small first step could you take that would bring you closer to stepping beyond the edges of your comfort zone today?'
+  },
+  onismeret: {
+    summary: 'This spread helps reveal how you currently see yourself, what inner image you would like to create, and what unconscious influences shape this process.',
+    closing: 'What small insight could help you move closer to what these cards reveal about your desired self?'
+  },
+  vakfolt: {
+    summary: 'This spread helps you see how you view yourself, how others see you, and which parts of your personality are known to you or hidden from you.',
+    closing: 'What insight will you take with you about the connection between your self-image and the feedback you receive from the world around you?'
+  },
+  onszeretet: {
+    summary: 'This spread helps you map your relationship with yourself: how you see yourself, how you treat yourself day to day, and which parts of yourself are harder to accept.',
+    closing: 'What small insight could help you move one step closer to a more accepting and loving relationship with yourself?'
+  },
+  ernyo: {
+    summary: 'This spread helps you gain an overall picture of what currently defines the center of your life, what inner and outer factors support you, what challenges you are facing, and what resources you can rely on.',
+    closing: 'What insight could help you better understand what you can rely on and which direction to take in this phase of your life?'
+  },
+  szerepeim: {
+    summary: 'This spread helps you see which roles you currently play in your life and how your energy is distributed among them. It shows which role is currently in the foreground and which has been pushed into the background.',
+    closing: 'What small change could help you move closer to a more sustainable and balanced harmony among your roles?'
+  },
+  kapcsolati: {
+    summary: 'This spread helps you gain deeper insight into an important relationship. It shows how you see the other person, what inner state you connect from, and what is really happening in the dynamic between you.',
+    closing: 'What insight could help you see more clearly your own role in this relationship dynamic?'
+  },
+  dontes: {
+    summary: 'This spread helps you see more clearly where you currently stand in your life, what inner states and drivers are influencing you, and what directions are emerging before you.',
+    closing: 'What insight could help you see more clearly what is keeping you on your current path, and what might be calling you toward a more authentic direction?'
+  }
+};
 
 buildSpreadsGrid();
 updateRowBuilder();
