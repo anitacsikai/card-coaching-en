@@ -533,6 +533,17 @@ body{font-family:'Lato',sans-serif;background:var(--warm-white);color:var(--dark
   <div class="builder-body">
 
     <div class="builder-section">
+      <div class="builder-section-title">How does it work?</div>
+      <p style="font-size:0.85rem;color:var(--dark);line-height:1.7;margin-bottom:1rem;">Build your own spread structure! Set the number of rows, choose how many cards per row, decide which deck to draw from, and whether the cards are selected face-down or face-up.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;row-gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;font-size:0.82rem;color:var(--dark);"><span style="font-size:1.2rem;">♀️</span> Female deck</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:0.82rem;color:var(--dark);"><span style="font-size:1.2rem;">♂️</span> Male deck</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:0.82rem;color:var(--dark);"><span style="font-size:1.2rem;">✨</span> Resource deck</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:0.82rem;color:var(--dark);"><span style="font-size:1.2rem;">🂠</span> Face-down draw</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:0.82rem;color:var(--dark);"><span style="font-size:1.2rem;">👁</span> Visible selection</div>
+      </div>
+    </div>
+    <div class="builder-section">
       <div class="builder-section-title">Rows and decks</div>
       <div class="builder-row">
         <span class="builder-label">How many rows?</span>
@@ -1537,11 +1548,11 @@ if('serviceWorker' in navigator){
 </script>
 
 <script>
-const ACCESS_PASSWORD = 'CardCoaching2026!';
+const ACCESS_PASSWORDS = ['CardCoaching2026!', 'vendeg'];
 function checkPassword(){
   const input = document.getElementById('pwInput').value;
   const err = document.getElementById('pwError');
-  if(input === ACCESS_PASSWORD){
+  if(ACCESS_PASSWORDS.includes(input)){
     localStorage.setItem('cc_access','granted');
     document.getElementById('passwordGate').classList.add('hidden');
     err.textContent='';
