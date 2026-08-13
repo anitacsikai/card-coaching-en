@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
 <title>Card Coaching – The World Within</title>
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
@@ -302,6 +302,24 @@ body{font-family:'Lato',sans-serif;background:var(--warm-white);color:var(--dark
 .closing-reflection{background:var(--white);border:1.5px solid var(--lavender-mid);border-radius:var(--radius-lg);padding:1.4rem 1.5rem;max-width:700px;margin:0.5rem auto 1rem;width:calc(100% - 3rem);}
 .closing-reflection p{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:0.95rem;color:var(--dark);line-height:1.7;margin-bottom:0.7rem;}
 .closing-reflection p:last-child{margin-bottom:0;}
+
+/* LIGHTBOX */
+.lightbox-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:1000;align-items:center;justify-content:center;flex-direction:column;}
+.lightbox-overlay.show{display:flex;}
+.lightbox-img{max-width:90vw;max-height:80vh;object-fit:contain;border-radius:var(--radius-lg);box-shadow:0 20px 60px rgba(0,0,0,0.5);}
+.lightbox-close{position:absolute;top:1rem;right:1rem;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.15);color:white;border:none;font-size:1.4rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.lightbox-close:hover{background:rgba(255,255,255,0.3);}
+.lightbox-nav{display:flex;gap:1rem;margin-top:1rem;}
+.lightbox-nav button{background:rgba(255,255,255,0.15);color:white;border:none;border-radius:50px;padding:0.5rem 1.2rem;cursor:pointer;font-family:'Montserrat',sans-serif;font-size:0.82rem;}
+.lightbox-nav button:hover{background:rgba(255,255,255,0.3);}
+.lightbox-counter{color:rgba(255,255,255,0.6);font-family:'Montserrat',sans-serif;font-size:0.78rem;margin-top:0.5rem;}
+
+/* ZOOM BUTTONS */
+.zoom-controls{display:flex;flex-direction:column;gap:8px;position:fixed;left:1rem;bottom:5rem;z-index:100;}
+.zoom-btn{width:40px;height:40px;border-radius:50%;background:var(--plum);color:white;border:none;font-size:1.2rem;cursor:pointer;box-shadow:0 4px 12px rgba(109,58,110,0.3);display:flex;align-items:center;justify-content:center;transition:all var(--transition);}
+.zoom-btn:hover{background:var(--plum-dark);transform:scale(1.1);}
+#screen-result .zoom-controls{display:flex;}
+.zoom-controls{display:none;}
 </style>
 </head>
 <body>
@@ -446,6 +464,10 @@ body{font-family:'Lato',sans-serif;background:var(--warm-white);color:var(--dark
     <button class="deck-sel-btn active" onclick="setSpreadDeck('noi',this)">♀️ Female</button>
     <button class="deck-sel-btn" onclick="setSpreadDeck('ferfi',this)">♂️ Male</button>
     <button class="deck-sel-btn" onclick="setSpreadDeck('eroforrás',this)">✨ Resource</button>
+  </div>
+  <div class="deck-selector" id="spreadFaceSelector" style="margin-top:0.5rem;">
+    <button class="deck-sel-btn active" id="spreadFaceDown" onclick="setSpreadFace('down',this)" title="Face-down">🂠 Face-down</button>
+    <button class="deck-sel-btn" id="spreadFaceUp" onclick="setSpreadFace('up',this)" title="Visible">👁 Visible</button>
   </div>
   <div class="spreads-grid" id="spreadsGrid"></div>
 </div>
@@ -784,6 +806,12 @@ function selectDeck(deck,el){
   setTimeout(()=>goTo('screen-mode'),180);
 }
 
+let spreadFaceDown=true;
+function setSpreadFace(face,btn){
+  spreadFaceDown=face==='down';
+  document.querySelectorAll('#spreadFaceSelector .deck-sel-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
 function setSpreadDeck(deck,btn){
   spreadDeckKey=deck;
   document.querySelectorAll('.deck-sel-btn').forEach(b=>b.classList.remove('active'));
@@ -876,12 +904,24 @@ function startSpread(spread){
   const count=spread.lapszam||spread.positions.length;
   document.getElementById('spreadPickTitle').textContent=spread.name;
   document.getElementById('spreadPickSub').textContent='Choose '+count+' face-down cards';
-  buildSpreadPickGrid(shuffledDeck,deck);
+  if(spreadFaceDown){buildSpreadPickGrid(shuffledDeck,deck);}else{buildSpreadBrowseGrid(shuffledDeck,deck);}
   updateSpreadPickUI(count);
   document.getElementById('spreadPickConfirmBtn').onclick=confirmSpreadPick;
   goTo('screen-spread-pick');
 }
 
+function buildSpreadBrowseGrid(deck_cards,deckKey){
+  const grid=document.getElementById('spreadPickGrid');grid.innerHTML='';
+  grid.style.gridTemplateColumns='repeat(6,1fr)';
+  deck_cards.forEach((c,i)=>{
+    const div=document.createElement('div');div.className='browse-card';div.id='sp-'+i;
+    const img=document.createElement('img');img.src=BASE_URL+c.file;img.alt='';img.loading='lazy';
+    img.onerror=function(){this.outerHTML='<div class="img-placeholder">🖼️</div>';};
+    div.appendChild(img);
+    div.onclick=()=>toggleSpreadPick(i,currentSpread.lapszam||currentSpread.positions.length);
+    grid.appendChild(div);
+  });
+}
 function buildSpreadPickGrid(deck_cards,deckKey){
   const grid=document.getElementById('spreadPickGrid');grid.innerHTML='';
   deck_cards.forEach((c,i)=>{
@@ -901,7 +941,7 @@ function confirmSpreadPick(){
   if(!spreadPickSelected.size)return;
   const chosen=[...spreadPickSelected].map(i=>shuffledDeck[i]);
   const positions=currentSpread.positions;
-  const picked=positions.map((pos,i)=>({card:chosen[i]||chosen[0],pos,faceDown:true}));
+  const picked=positions.map((pos,i)=>({card:chosen[i]||chosen[0],pos,faceDown:spreadFaceDown}));
   lastResultCards=picked;lastResultTitle=currentSpread.name;
   const simpleQs=currentSpread.questions||null;
   showResult(currentSpread.name,'Tap cards to reveal them',picked,currentSpread,currentSpreadQuestions,simpleQs);
@@ -1231,8 +1271,25 @@ function makeCardBlock(item,idx){
   const front=document.createElement('div');front.className='flip-face flip-front';
   const img=document.createElement('img');img.src=BASE_URL+item.card.file;img.alt='';
   img.onerror=function(){this.outerHTML='<div class="img-ph-result">🖼️</div>';};
+  img.style.cursor='zoom-in';
   front.appendChild(img);card.appendChild(back);card.appendChild(front);
-  if(item.faceDown)card.onclick=()=>card.classList.toggle('flipped');
+  if(item.faceDown){
+    card.onclick=()=>{
+      if(!card.classList.contains('flipped')){card.classList.add('flipped');}
+      else{
+        const imgs=Array.from(document.querySelectorAll('.flip-front img')).map(i=>i.src);
+        const idx=imgs.indexOf(img.src);
+        openLightbox(img.src,imgs,idx>=0?idx:0);
+      }
+    };
+  } else {
+    img.onclick=(e)=>{
+      e.stopPropagation();
+      const imgs=Array.from(document.querySelectorAll('.flip-front img')).map(i=>i.src);
+      const idx=imgs.indexOf(img.src);
+      openLightbox(img.src,imgs,idx>=0?idx:0);
+    };
+  }
   wrapper.appendChild(card);block.appendChild(wrapper);
   if(item.pos&&item.pos.question){const q=document.createElement('div');q.className='card-question';q.textContent=item.pos.question;block.appendChild(q);}
   return block;
@@ -1536,6 +1593,12 @@ updateRowBuilder();
 <p><strong>Desktop Chrome:</strong> click the install <strong>⊕</strong> icon on the right side of the address bar.</p>
 <p><strong>iPhone (Safari):</strong> tap Share → "Add to Home Screen".</p>
 <p>After installation, you can launch it with a single tap, just like a regular app.</p>
+    
+<h3>Online Sessions – Screen Sharing</h3>
+<p>Your client can actively participate in selecting cards using these methods:</p>
+<p><strong>Zoom:</strong> While sharing your screen, click <strong>Remote Control → Give Mouse Control</strong> in the top bar and select your client. To take back control: <strong>Take Back Control</strong>.</p>
+<p><strong>Teams:</strong> While sharing your screen, click <strong>Give Control</strong> and select your client. To take back: <strong>Take Back Control</strong>.</p>
+<p><strong>Google Meet:</strong> Open <strong>remotedesktop.google.com</strong>, generate a code under "Screen Sharing" and share it with your client. The client enters the code under "Access". The code is valid for 5 minutes — generate a new one each session.</p>
     <button class="modal-close" onclick="document.getElementById('helpModal').classList.remove('show')">Close</button>
   </div>
 </div>
@@ -1566,6 +1629,89 @@ document.getElementById('pwInput').addEventListener('keydown', function(e){
 if(localStorage.getItem('cc_access') === 'granted'){
   document.getElementById('passwordGate').classList.add('hidden');
 }
+</script>
+
+
+<!-- LIGHTBOX -->
+<div class="lightbox-overlay" id="lightbox" onclick="if(event.target===this)closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img class="lightbox-img" id="lightboxImg" src="" alt="">
+  <div class="lightbox-counter" id="lightboxCounter"></div>
+  <div class="lightbox-nav">
+    <button onclick="lightboxNav(-1)">← Previous</button>
+    <button onclick="lightboxNav(1)">Next →</button>
+  </div>
+</div>
+
+<!-- ZOOM CONTROLS -->
+<div class="zoom-controls" id="zoomControls">
+  <button class="zoom-btn" onclick="adjustZoom(1)" title="Zoom in">+</button>
+  <button class="zoom-btn" onclick="adjustZoom(-1)" title="Zoom out">−</button>
+</div>
+
+
+<script>
+// LIGHTBOX
+let lightboxImages=[];
+let lightboxIndex=0;
+
+function openLightbox(src, allImages, index){
+  lightboxImages=allImages||[src];
+  lightboxIndex=index||0;
+  document.getElementById('lightboxImg').src=lightboxImages[lightboxIndex];
+  updateLightboxCounter();
+  document.getElementById('lightbox').classList.add('show');
+  document.body.style.overflow='hidden';
+}
+
+function closeLightbox(){
+  document.getElementById('lightbox').classList.remove('show');
+  document.body.style.overflow='';
+}
+
+function lightboxNav(dir){
+  lightboxIndex=(lightboxIndex+dir+lightboxImages.length)%lightboxImages.length;
+  document.getElementById('lightboxImg').src=lightboxImages[lightboxIndex];
+  updateLightboxCounter();
+}
+
+function updateLightboxCounter(){
+  const el=document.getElementById('lightboxCounter');
+  if(lightboxImages.length>1){
+    el.textContent=(lightboxIndex+1)+' / '+lightboxImages.length;
+  } else {
+    el.textContent='';
+  }
+}
+
+// Close lightbox with Escape key
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') closeLightbox();
+  if(e.key==='ArrowLeft') lightboxNav(-1);
+  if(e.key==='ArrowRight') lightboxNav(1);
+});
+
+// ZOOM
+let currentZoom=1;
+const ZOOM_STEP=0.2;
+const ZOOM_MIN=0.6;
+const ZOOM_MAX=2.5;
+
+function adjustZoom(dir){
+  currentZoom=Math.min(ZOOM_MAX,Math.max(ZOOM_MIN,currentZoom+(dir*ZOOM_STEP)));
+  const cardW=Math.round(140*currentZoom);
+  const cardH=Math.round(240*currentZoom);
+  document.documentElement.style.setProperty('--card-w',cardW+'px');
+  document.documentElement.style.setProperty('--card-h',cardH+'px');
+}
+
+// Show/hide zoom controls based on active screen
+const screenObserver=new MutationObserver(()=>{
+  const resultActive=document.getElementById('screen-result')?.classList.contains('active');
+  const zc=document.getElementById('zoomControls');
+  if(zc) zc.style.display=resultActive?'flex':'none';
+});
+document.querySelectorAll('.screen').forEach(s=>screenObserver.observe(s,{attributes:true,attributeFilter:['class']}));
 </script>
 
 </body>
