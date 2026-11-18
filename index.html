@@ -107,9 +107,9 @@ body{font-family:'Lato',sans-serif;background:var(--warm-white);color:var(--dark
 .back-card-eroforrás{aspect-ratio:264/453;border-radius:var(--radius-lg);background:linear-gradient(145deg,#e8dcc8,#fdf6ec);border:1.5px solid #d4c5a9;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all var(--transition);box-shadow:var(--shadow-card);position:relative;overflow:hidden;}
 .back-card-vegyes{aspect-ratio:264/453;border-radius:var(--radius-lg);background:linear-gradient(145deg,#8e8a85,#b9b5af);border:1.5px solid #8e8a85;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all var(--transition);box-shadow:var(--shadow-card);position:relative;overflow:hidden;}
 .back-card-noi::before,.back-card-vegyes::before,.back-card-ferfi::before,.back-card-eroforrás::before{content:'';position:absolute;inset:6px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);}
-.back-card-noi:hover,.back-card-ferfi:hover,.back-card-eroforrás:hover{transform:translateY(-4px) scale(1.03);box-shadow:var(--shadow-hover);}
-.back-card-noi.selected,.back-card-ferfi.selected,.back-card-eroforrás.selected{transform:translateY(-8px) scale(1.05);box-shadow:0 12px 30px rgba(52,211,153,0.5);border-color:#34d399;background:linear-gradient(145deg,#059669,#34d399);}
-.back-card-noi.selected::after,.back-card-ferfi.selected::after,.back-card-eroforrás.selected::after{content:'✓';position:absolute;top:8px;right:8px;width:26px;height:26px;background:white;color:#059669;border-radius:50%;font-size:0.85rem;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:26px;text-align:center;z-index:2;}
+.back-card-vegyes:hover,.back-card-noi:hover,.back-card-ferfi:hover,.back-card-eroforrás:hover{transform:translateY(-4px) scale(1.03);box-shadow:var(--shadow-hover);}
+.back-card-vegyes.selected,.back-card-noi.selected,.back-card-ferfi.selected,.back-card-eroforrás.selected{transform:translateY(-8px) scale(1.05);box-shadow:0 12px 30px rgba(52,211,153,0.5);border-color:#34d399;background:linear-gradient(145deg,#059669,#34d399);}
+.back-card-vegyes.selected::after,.back-card-noi.selected::after,.back-card-ferfi.selected::after,.back-card-eroforrás.selected::after{content:'✓';position:absolute;top:8px;right:8px;width:26px;height:26px;background:white;color:#059669;border-radius:50%;font-size:0.85rem;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:26px;text-align:center;z-index:2;}
 
 /* DRAW */
 .draw-center{flex:1;display:flex;flex-direction:column;align-items:center;padding:2rem 1.5rem 6rem;gap:1.5rem;}
@@ -199,8 +199,8 @@ body{font-family:'Lato',sans-serif;background:var(--warm-white);color:var(--dark
 .flip-back-ferfi{background:linear-gradient(145deg,#3a3a3a,#666666);border-color:#3a3a3a;display:flex;align-items:center;justify-content:center;}
 .flip-back-vegyes{background:linear-gradient(145deg,#8e8a85,#b9b5af);border-color:#8e8a85;display:flex;align-items:center;justify-content:center;}
 .flip-back-eroforrás{background:linear-gradient(145deg,#e8dcc8,#fdf6ec);border-color:#d4c5a9;display:flex;align-items:center;justify-content:center;}
-.flip-back-noi::before,.flip-back-ferfi::before,.flip-back-eroforrás::before{content:'';position:absolute;inset:8px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);}
-.flip-back-noi svg,.flip-back-ferfi svg{opacity:0.3;}
+.flip-back-vegyes::before,.flip-back-noi::before,.flip-back-ferfi::before,.flip-back-eroforrás::before{content:'';position:absolute;inset:8px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);}
+.flip-back-vegyes svg,.flip-back-noi svg,.flip-back-ferfi svg{opacity:0.3;}
 .flip-back-eroforrás svg{opacity:0.4;}
 .flip-front{background:var(--white);border-color:var(--lavender-mid);transform:rotateY(180deg);}
 .flip-front img{width:100%;height:100%;object-fit:cover;display:block;}
@@ -1159,13 +1159,6 @@ function startCustomSpread(){
     faceDown:r.querySelector('.deck-pick-btn[data-face].active')?.dataset.face!=='up',
     mix:[...r.querySelectorAll('.mix-pick-btn.active')].map(b=>b.dataset.mix)
   }));
-  for(let i=0;i<customRowData.length;i++){
-    const rd=customRowData[i];
-    if(rd.deck==='vegyes'&&rd.count%rd.mix.length!==0){
-      alert('Row '+(i+1)+': for a mixed deck the number of cards must be divisible by the number of selected decks ('+rd.mix.length+') so each deck is equally represented.');
-      return;
-    }
-  }
   const total=customRowData.reduce((a,b)=>a+b.count,0);
   
   // Build a combined deck for picking - first deck's cards
@@ -1212,19 +1205,6 @@ function startCustomPickPhase(phaseIdx, prevResults){
 function confirmCustomPhasePick(count, faceDown){
   if(spreadPickSelected.size!==count)return;
   let chosen=[...spreadPickSelected].map(i=>shuffledDeck[i]);
-  if(customRowData[customPickPhase].deck==='vegyes'&&faceDown){
-    const mx=customRowData[customPickPhase].mix;
-    const by={};mx.forEach(d=>by[d]=shuffledDeck.filter(c=>c.deck===d));
-    const order=shuffle(mx.slice());
-    chosen=chosen.map((c,i)=>by[order[i%mx.length]].pop());
-  }
-  if(customRowData[customPickPhase].deck==='vegyes'&&!faceDown){
-    const mx=customRowData[customPickPhase].mix,per=count/mx.length;
-    if(mx.some(d=>chosen.filter(c=>c.deck===d).length!==per)){
-      alert('Mixed deck: choose exactly '+per+' card(s) from each deck.');
-      return;
-    }
-  }
   customPickResults.push({cards:chosen,deck:customRowData[customPickPhase].deck,faceDown:faceDown});
   startCustomPickPhase(customPickPhase+1, customPickResults);
 }
